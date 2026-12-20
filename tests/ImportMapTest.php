@@ -85,6 +85,11 @@ final class ImportMapTest extends TestCase
         $this->assertJsonStringEqualsJsonString(json_encode($expected), $json);
     }
 
+    public function testJsonSerializeEmptyMapAsObject(): void
+    {
+        $this->assertSame('{"imports":{}}', json_encode(new ImportMap(), JSON_THROW_ON_ERROR));
+    }
+
     public function testCountable(): void
     {
         $map = new ImportMap(imports: ['a' => 'url-a', 'b' => 'url-b']);

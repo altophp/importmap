@@ -140,14 +140,18 @@ final class ImportMap implements \JsonSerializable, \Countable, \IteratorAggrega
     /**
      * Serializes the map to JSON.
      *
+     * An empty map serializes to {"imports":{}}: browsers reject a JSON array.
+     *
      * @return array<string, mixed>
      */
     public function jsonSerialize(): array
     {
-        return array_filter([
+        $data = array_filter([
             'imports' => $this->imports,
             'scopes' => array_filter($this->scopes),
             'integrity' => $this->integrity,
         ]);
+
+        return $data ?: ['imports' => new \stdClass()];
     }
 }
