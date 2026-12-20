@@ -95,8 +95,13 @@ final readonly class NativeResolver implements ResolverInterface
         if ($candidates) {
             usort($candidates, fn (string $a, string $b): int => strlen($b) <=> strlen($a));
             $bestMatch = $candidates[0];
+            $address = $imports[$bestMatch];
 
-            return $imports[$bestMatch].substr($specifier, strlen($bestMatch));
+            if (null === $address) {
+                throw new ResolutionFailedException(sprintf("Resolution blocked by null entry for '%s'.", $bestMatch));
+            }
+
+            return $address.substr($specifier, strlen($bestMatch));
         }
 
         return null;
