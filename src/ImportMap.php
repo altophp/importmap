@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Alto\ImportMap;
 
+use Alto\ImportMap\Exception\InvalidArgumentException;
 use Alto\ImportMap\Exception\InvalidEntryException;
 
 /**
@@ -39,12 +40,20 @@ final class ImportMap implements \JsonSerializable, \Countable, \IteratorAggrega
     /**
      * Creates an ImportMap from a JSON string.
      *
-     * @throws \JsonException
+     * @throws \JsonException           If the JSON is invalid
+     * @throws InvalidArgumentException If the JSON is not an object
      */
     public static function fromJson(string $json): self
     {
+        $decoded = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+
+        // A JSON object starts with "{"; "[]" also decodes to an empty array.
+        if (!is_array($decoded) || !str_starts_with(ltrim($json), '{')) {
+            throw new InvalidArgumentException('The import map JSON must be an object.');
+        }
+
         /** @var array{imports?: array<string, ?string>, scopes?: array<string, array<string, ?string>>, integrity?: array<string, string>} $data */
-        $data = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+        $data = $decoded;
 
         return new self(
             imports: $data['imports'] ?? [],
@@ -56,8 +65,9 @@ final class ImportMap implements \JsonSerializable, \Countable, \IteratorAggrega
     /**
      * Creates an ImportMap from a file.
      *
-     * @throws \RuntimeException If the file cannot be read
-     * @throws \JsonException    If the JSON is invalid
+     * @throws \RuntimeException        If the file cannot be read
+     * @throws \JsonException           If the JSON is invalid
+     * @throws InvalidArgumentException If the JSON is not an object
      */
     public static function fromFile(string $path): self
     {
@@ -90,11 +100,15 @@ final class ImportMap implements \JsonSerializable, \Countable, \IteratorAggrega
             throw new InvalidEntryException('Specifier cannot be empty.');
         }
 
+        if ('' === $scope) {
+            throw new InvalidEntryException('Scope cannot be empty.');
+        }
+
         if (null !== $entry->address && str_ends_with($entry->specifier, '/') && !str_ends_with($entry->address, '/')) {
             throw new InvalidEntryException(sprintf("Specifier '%s' ends with a slash, so the address '%s' must also end with a slash.", $entry->specifier, $entry->address));
         }
 
-        if ($scope) {
+        if (null !== $scope) {
             $this->scopes[$scope][$entry->specifier] = $entry->address;
         } else {
             $this->imports[$entry->specifier] = $entry->address;

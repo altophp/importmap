@@ -13,9 +13,11 @@ declare(strict_types=1);
 
 namespace Alto\ImportMap\Tests;
 
+use Alto\ImportMap\Exception\InvalidArgumentException;
 use Alto\ImportMap\Exception\InvalidEntryException;
 use Alto\ImportMap\ImportMap;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(ImportMap::class)]
@@ -41,6 +43,23 @@ final class ImportMapTest extends TestCase
                 'react' => 'https://cdn.example.com/v1/react.js',
             ],
         ], $map->scopes);
+    }
+
+    public function testAddWithZeroScope(): void
+    {
+        $map = new ImportMap();
+        $map->add('a', '/a.js', scope: '0');
+
+        $this->assertSame([], $map->imports);
+        $this->assertSame(['0' => ['a' => '/a.js']], $map->scopes);
+    }
+
+    public function testAddRejectsEmptyScope(): void
+    {
+        $this->expectException(InvalidEntryException::class);
+        $this->expectExceptionMessage('Scope cannot be empty.');
+
+        (new ImportMap())->add('a', '/a.js', scope: '');
     }
 
     public function testAddIntegrity(): void
@@ -153,6 +172,32 @@ final class ImportMapTest extends TestCase
         $this->assertSame(['react' => 'https://esm.sh/react@18.2.0'], $map->imports);
         $this->assertSame(['/admin/' => ['lodash' => 'https://unpkg.com/lodash-es@4.17.21/lodash.js']], $map->scopes);
         $this->assertSame(['https://esm.sh/react@18.2.0' => 'sha384-...'], $map->integrity);
+    }
+
+    #[DataProvider('provideNonObjectJson')]
+    public function testFromJsonRejectsNonObject(string $json): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('The import map JSON must be an object.');
+
+        ImportMap::fromJson($json);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function provideNonObjectJson(): iterable
+    {
+        yield 'string' => ['"x"'];
+        yield 'list' => ['["/a.js"]'];
+        yield 'empty list' => ['[]'];
+        yield 'number' => ['1'];
+        yield 'null' => ['null'];
+    }
+
+    public function testFromJsonAcceptsEmptyObject(): void
+    {
+        $this->assertCount(0, ImportMap::fromJson(' {} '));
     }
 
     public function testFromFile(): void
