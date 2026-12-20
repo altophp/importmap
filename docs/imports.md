@@ -6,8 +6,9 @@ An `ImportMap` contains three public collections:
 - `scopes`: scope prefixes containing their own mappings;
 - `integrity`: resolved addresses mapped to integrity metadata.
 
-Addresses may be strings or `null`. A null exact mapping deliberately blocks
-resolution.
+Addresses may be strings or `null`. A null mapping deliberately blocks
+resolution: a null exact specifier blocks that import, and a null prefix such
+as `legacy/` blocks every import under it.
 
 ## Add entries
 

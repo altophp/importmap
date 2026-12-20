@@ -8,7 +8,7 @@ command boundary.
 | --- | --- | --- |
 | `InvalidEntryException` | Empty specifier, or a prefix specifier whose non-null address does not end in `/` | Supply a non-empty key and keep both sides of prefix mappings slash-terminated |
 | `SpecifierNotFoundException` | No scoped, top-level, or URL-like match exists | Check spelling and add the intended mapping |
-| `ResolutionFailedException` | An exact mapping deliberately contains `null` | Remove or replace the block only when the application should permit that dependency |
+| `ResolutionFailedException` | An exact or prefix mapping deliberately contains `null` | Remove or replace the block only when the application should permit that dependency |
 | `JsonException` | `fromJson()` receives invalid JSON, or output contains bytes JSON cannot encode | Correct the input and preserve valid UTF-8 data |
 | `RuntimeException` | `fromFile()` cannot find or read its path | Check the application-authorized path and permissions |
 

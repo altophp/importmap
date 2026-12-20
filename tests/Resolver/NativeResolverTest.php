@@ -161,4 +161,29 @@ final class NativeResolverTest extends TestCase
 
         $this->resolver->resolve('blocked-package', $map);
     }
+
+    public function testNullPrefixBlocksResolution(): void
+    {
+        $map = new ImportMap();
+        $map->add('blocked/', null);
+
+        $this->expectException(\Alto\ImportMap\Exception\ResolutionFailedException::class);
+        $this->expectExceptionMessage("Resolution blocked by null entry for 'blocked/'.");
+
+        $this->resolver->resolve('blocked/x.js', $map);
+    }
+
+    public function testScopedNullPrefixBlocksResolution(): void
+    {
+        $map = new ImportMap();
+        $map->add('lib/', '/assets/lib/');
+        $map->add('lib/', null, scope: '/legacy/');
+
+        $this->assertSame('/assets/lib/x.js', $this->resolver->resolve('lib/x.js', $map, '/app/main.js')['url']);
+
+        $this->expectException(\Alto\ImportMap\Exception\ResolutionFailedException::class);
+        $this->expectExceptionMessage("Resolution blocked by null entry for 'lib/'.");
+
+        $this->resolver->resolve('lib/x.js', $map, '/legacy/main.js');
+    }
 }
