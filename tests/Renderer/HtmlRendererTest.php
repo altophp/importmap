@@ -33,7 +33,7 @@ final class HtmlRendererTest extends TestCase
         $map = new ImportMap();
         $html = $this->renderer->render($map);
 
-        $this->assertSame('<script type="importmap">[]</script>', $html);
+        $this->assertSame('<script type="importmap">{"imports":{}}</script>', $html);
     }
 
     public function testRenderWithImportsAndPreload(): void
