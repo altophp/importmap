@@ -32,8 +32,9 @@ final class HtmlRenderer implements RendererInterface
         $output = sprintf('<script type="importmap">%s</script>', $json);
 
         if ($preload) {
-            foreach ($map->imports as $url) {
-                if (null === $url) {
+            foreach ($map->imports as $specifier => $url) {
+                // A prefix maps to a folder, not to a module to preload.
+                if (null === $url || str_ends_with((string) $specifier, '/')) {
                     continue;
                 }
 

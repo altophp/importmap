@@ -49,6 +49,18 @@ final class HtmlRendererTest extends TestCase
         $this->assertStringContainsString('<link rel="modulepreload" href="https://cdn.example.com/react.js">', $html);
     }
 
+    public function testRenderSkipsPreloadForPrefixImports(): void
+    {
+        $map = new ImportMap();
+        $map->add('app', '/assets/app.js');
+        $map->add('components/', '/assets/components/');
+
+        $html = $this->renderer->render($map);
+
+        $this->assertStringContainsString('<link rel="modulepreload" href="/assets/app.js">', $html);
+        $this->assertStringNotContainsString('<link rel="modulepreload" href="/assets/components/">', $html);
+    }
+
     public function testRenderWithoutPreload(): void
     {
         $map = new ImportMap();

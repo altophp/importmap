@@ -18,12 +18,11 @@ $map
 echo (new HtmlRenderer())->render($map);
 ```
 
-The renderer produces an import-map script followed by preload links for top-level, non-null imports:
+The renderer produces an import-map script followed by preload links for top-level, non-null imports. Prefix imports such as `vendor/` get no preload link:
 
 ```html
 <script type="importmap">{"imports":{"app":"/assets/app.js","vendor/":"/assets/vendor/"}}</script>
 <link rel="modulepreload" href="/assets/app.js">
-<link rel="modulepreload" href="/assets/vendor/">
 ```
 
 `ImportMap` is mutable: `add()`, `addEntry()`, and `merge()` update the current map and return it for chaining.
