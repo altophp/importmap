@@ -32,8 +32,8 @@ The JSON includes imports, scopes, null mappings, and integrity metadata. The
 renderer uses the `JSON_HEX_*` flags so map content cannot close the script
 element, and escapes preload addresses for the `href` attribute.
 
-Preload links are generated only for non-null top-level imports. Scoped entries
-are not preloaded, and integrity metadata is not copied to an HTML `integrity`
+Preload links are generated only for non-null top-level imports. Prefix imports
+(specifiers ending with `/`) and scoped entries are not preloaded, and integrity metadata is not copied to an HTML `integrity`
 attribute. Pass `preload: false` when the application uses another preload
 strategy.
 
