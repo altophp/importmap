@@ -1,11 +1,34 @@
 # Installation
 
-Alto Importmap requires PHP 8.3 or later.
+ALTO Importmap needs PHP 8.3 or later, with no extension and no other
+Composer package.
+
+## Requirements
+
+- PHP 8.3 or later.
+
+## Install the package
 
 ```bash
 composer require alto/importmap
 ```
 
-Composer provides the `vendor/autoload.php` file used by the examples in this documentation.
+## Verify
 
-Continue with [Getting started](getting-started.md).
+```bash
+composer show alto/importmap
+```
+
+Then encode a one-entry map:
+
+```php
+use Alto\ImportMap\ImportMap;
+
+echo json_encode((new ImportMap())->add('app', '/assets/app.js'), JSON_UNESCAPED_SLASHES);
+```
+
+```json
+{"imports":{"app":"/assets/app.js"}}
+```
+
+When this works, continue with [Getting started](getting-started.md).

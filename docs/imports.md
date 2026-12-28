@@ -1,106 +1,138 @@
-# Imports
+# Add imports, scopes, and integrity
 
-An `ImportMap` contains three public collections:
-
-- `imports`: top-level `specifier => address` mappings;
-- `scopes`: scope prefixes containing their own mappings;
-- `integrity`: resolved addresses mapped to integrity metadata.
-
-Addresses may be strings or `null`. A null mapping deliberately blocks
-resolution: a null exact specifier blocks that import, and a null prefix such
-as `legacy/` blocks every import under it.
-
-## Add entries
+Each entry of an import map links a specifier, the name your code imports,
+to an address, the file the browser loads. `add()` puts an entry in the map
+and returns the map:
 
 ```php
-<?php
-
-require __DIR__.'/vendor/autoload.php';
-
 use Alto\ImportMap\ImportMap;
-use Alto\ImportMap\MapEntry;
 
-$map = new ImportMap();
-$map
-    ->add('app', '/assets/app.js', integrity: 'sha384-example')
-    ->add('vendor/', '/assets/vendor/')
-    ->add('legacy', null)
-    ->add('ui', '/assets/admin-ui.js', scope: '/admin/');
+$map = (new ImportMap())
+    ->add('app', '/assets/app.js')
+    ->add('components/', '/assets/components/');
 
-$map->addEntry(
-    new MapEntry('charts', '/assets/charts.js'),
-    scope: '/reports/',
-);
-
-echo json_encode($map, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR), "\n";
+echo json_encode($map, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
 ```
 
-The output is:
-
-```text
+```json
 {
     "imports": {
-        "app": "\/assets\/app.js",
-        "vendor\/": "\/assets\/vendor\/",
-        "legacy": null
-    },
-    "scopes": {
-        "\/admin\/": {
-            "ui": "\/assets\/admin-ui.js"
-        },
-        "\/reports\/": {
-            "charts": "\/assets\/charts.js"
-        }
-    },
-    "integrity": {
-        "\/assets\/app.js": "sha384-example"
+        "app": "/assets/app.js",
+        "components/": "/assets/components/"
     }
 }
 ```
 
-`add()` is a shortcut around `addEntry()`. Both methods mutate the current map
-and return it for chaining.
+`add()` takes these arguments:
 
-An empty specifier throws `InvalidEntryException`. When a specifier ends with
-`/`, its non-null address must also end with `/`; this keeps prefix resolution
-well-defined. Integrity is stored by address, so it follows that exact resolved
-address across top-level and scoped entries.
+- `specifier` (string): the name to import. It throws
+  `InvalidEntryException` when empty.
+- `address` (string or `null`): the file to load, or `null` to block the
+  import.
+- `integrity` (string, `null`): the hash of the file, such as
+  `sha384-...`.
+- `scope` (string, `null`): the URL prefix of the modules this entry applies
+  to. An empty scope raises `InvalidEntryException`.
 
-## Resolve imports
+`addEntry()` takes the same values as a `MapEntry` object, and a scope.
 
-`NativeResolver` resolves an import in PHP and returns its address with nullable
-integrity metadata.
+## Exact and prefix imports
+
+A specifier that ends with `/` is a prefix: `components/dialog.js` loads
+`/assets/components/dialog.js`. A non-null address must end with `/` too, or `add()`
+throws `InvalidEntryException`.
+
+## Scopes
+
+A scope gives other addresses to the modules whose URL starts with its
+prefix. Here the admin pages load another version of `ui`:
 
 ```php
-<?php
-
-require __DIR__.'/vendor/autoload.php';
-
+use Alto\ImportMap\ImportMap;
 use Alto\ImportMap\Resolver\NativeResolver;
+
+$map = (new ImportMap())
+    ->add('ui', '/assets/ui.js')
+    ->add('ui', '/assets/admin-ui.js', scope: '/admin/');
 
 $resolver = new NativeResolver();
 
-$global = $resolver->resolve('app', $map);
-$dependency = $resolver->resolve('vendor/router.js', $map);
-$scoped = $resolver->resolve('ui', $map, '/admin/dashboard.js');
-
-echo $global['url'].PHP_EOL;
-echo $global['integrity'].PHP_EOL;
-echo $dependency['url'].PHP_EOL;
-echo $scoped['url'].PHP_EOL;
+echo $resolver->resolve('ui', $map)['url'], "\n";
+echo $resolver->resolve('ui', $map, '/admin/dashboard.js')['url'], "\n";
 ```
 
-The output is:
-
 ```text
-/assets/app.js
-sha384-example
-/assets/vendor/router.js
+/assets/ui.js
 /assets/admin-ui.js
 ```
 
-Resolution checks matching scopes from longest to shortest, then top-level
-imports, then passes through absolute URLs and absolute or relative paths. An
-exact match wins over a prefix, and the longest matching prefix wins. The PHP
-resolver does not fetch a module, resolve a relative address against a browser
-document, or prove that an address exists.
+## Integrity
+
+An integrity hash lets the browser check the file it loads. The map stores
+it by address, so every specifier that resolves to that address shares it:
+
+```php
+use Alto\ImportMap\ImportMap;
+use Alto\ImportMap\Resolver\NativeResolver;
+
+$map = (new ImportMap())->add('app', '/assets/app.js', integrity: 'sha384-oqVuAfXRKap7fdgcCY5uykM6+R9GqQ8K/uxy9rx7HNQlGYl1kPzQho1wx4JwY8wC');
+
+print_r((new NativeResolver())->resolve('app', $map));
+```
+
+```text
+Array
+(
+    [url] => /assets/app.js
+    [integrity] => sha384-oqVuAfXRKap7fdgcCY5uykM6+R9GqQ8K/uxy9rx7HNQlGYl1kPzQho1wx4JwY8wC
+)
+```
+
+The package stores the hash you give; it never reads the file to compute or
+check it.
+
+## Resolve an import
+
+`NativeResolver::resolve()` takes the specifier, the map, and the URL of the
+importing module. It returns an array with the address, `url`, and its
+integrity hash, `integrity`, which is `null` when the map has none. It looks
+in this order:
+
+1. The scopes whose prefix starts the importing URL, longest first.
+2. The top-level imports.
+3. The specifier itself, when it is a URL or a path starting with `/`, `./`,
+   or `../`.
+
+In each set of entries, an exact match wins over a prefix, and the longest
+prefix wins over shorter ones.
+
+## Blocked imports
+
+A `null` address blocks resolution. An exact entry blocks one specifier.
+A prefix entry such as `legacy/` blocks imports under that prefix. An exact
+mapping still takes precedence over a prefix.
+
+```php
+use Alto\ImportMap\Exception\ResolutionFailedException;
+use Alto\ImportMap\ImportMap;
+use Alto\ImportMap\Resolver\NativeResolver;
+
+$map = (new ImportMap())->add('legacy/', null);
+
+try {
+    (new NativeResolver())->resolve('legacy/widget.js', $map);
+} catch (ResolutionFailedException $exception) {
+    echo $exception->getMessage(), "\n";
+}
+```
+
+```text
+Resolution blocked by null entry for 'legacy/'.
+```
+
+## Limits and failures
+
+- A specifier that no entry matches, and that is no URL or path, throws
+  `SpecifierNotFoundException`.
+- The resolver reads the map only: it fetches nothing, and resolves a
+  relative address the way you wrote it, without a document base URL.

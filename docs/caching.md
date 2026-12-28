@@ -1,34 +1,30 @@
-# Caching
+# Cache the rendered map
 
-Alto Importmap does not include a cache layer. Cache the rendered output in the
-application when rebuilding the same complete map is expensive. Derive the key
-after every package map and application override has been merged.
+Rendering a map is fast, but building it may not be: reading the manifests
+of many packages, merging their maps. Cache the rendered tags in your
+application, under a key made from the final map:
 
 ```php
-<?php
-
-require __DIR__.'/vendor/autoload.php';
-
 use Alto\ImportMap\ImportMap;
 use Alto\ImportMap\Renderer\HtmlRenderer;
 
-$map = new ImportMap(imports: ['app' => '/assets/app.js']);
-$state = json_encode($map, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
-$key = 'importmap.'.hash('sha256', $state);
+$map = (new ImportMap())->add('app', '/assets/app.js');
+
+$key = 'importmap.'.hash('xxh128', json_encode($map, JSON_THROW_ON_ERROR));
 
 $cache = [];
-$html = $cache[$key] ??= (new HtmlRenderer())->render($map);
+$cache[$key] ??= (new HtmlRenderer())->render($map);
 
-echo $key.PHP_EOL;
-echo $html;
+echo $key, "\n";
 ```
 
-The key changes when the serialized imports, scopes, integrity metadata, or
-their order changes. If maps come from files, package manifests, deployment
-metadata, or environment-specific URLs, include their resulting map state in
-the key rather than relying only on a fixed cache name.
+```text
+importmap.173ccac660185b5e30ae7b8437f48992
+```
 
-`ImportMap` is mutable. Calling `add()`, `addEntry()`, or `merge()` after output
-has been cached does not invalidate application storage. Finish the map first,
-then derive the key and render it. Cache import-map HTML and other page output
-under separate keys when their preload settings differ.
+The key changes with any import, scope, or integrity hash, and with their
+order, so a new map never reads an old entry.
+
+Derive the key once the map is complete: `add()` and `merge()` change the
+map in place, after which the key no longer matches. When a page renders the
+map with and without preload links, cache the two under two keys.
