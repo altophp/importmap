@@ -42,6 +42,24 @@ A specifier that ends with `/` is a prefix: `components/dialog.js` loads
 `/assets/components/dialog.js`. A non-null address must end with `/` too, or `add()`
 throws `InvalidEntryException`.
 
+Catch `InvalidEntryException` to correct the entry, or use the shared
+`ExceptionInterface` to report any package exception at the command boundary.
+
+```php
+use Alto\ImportMap\Exception\ExceptionInterface;
+use Alto\ImportMap\ImportMap;
+
+try {
+    (new ImportMap())->add('components/', '/assets/components');
+} catch (ExceptionInterface $exception) {
+    echo $exception->getMessage(), "\n";
+}
+```
+
+```text
+Specifier 'components/' ends with a slash, so the address '/assets/components' must also end with a slash.
+```
+
 ## Scopes
 
 A scope gives other addresses to the modules whose URL starts with its
@@ -130,9 +148,12 @@ try {
 Resolution blocked by null entry for 'legacy/'.
 ```
 
-## Limits and failures
+## Resolution rules
 
 - A specifier that no entry matches, and that is no URL or path, throws
   `SpecifierNotFoundException`.
 - The resolver reads the map only: it fetches nothing, and resolves a
   relative address the way you wrote it, without a document base URL.
+
+`SpecifierNotFoundException` extends `ResolutionFailedException`. Catch
+the parent to handle both a blocked import and an unknown specifier.
