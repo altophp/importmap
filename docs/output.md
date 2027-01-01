@@ -59,3 +59,11 @@ modules another way.
 `HtmlRenderer` implements `RendererInterface`, whose one method is
 `render(ImportMap $map, bool $preload = true): string`. Implement it to add
 attributes, such as a CSP nonce, to the tags.
+
+## JSON and UTF-8
+
+Use a JSON object as the root of the map. `fromJson()` throws
+`Alto\ImportMap\Exception\InvalidArgumentException` for another root type
+and PHP's `JsonException` for malformed JSON. `fromFile()` raises
+`RuntimeException` when PHP cannot read the file. Keep names and addresses
+in UTF-8 so `HtmlRenderer::render()` can encode them without a `JsonException`.

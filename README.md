@@ -57,7 +57,6 @@ echo (new HtmlRenderer())->render($map);
 - [Combine maps](docs/packages.md): load and combine maps
 - [Render map](docs/output.md): the import map and preload tags
 - [Cache the map](docs/caching.md)
-- [Errors](docs/errors.md)
 
 ## Contributing
 

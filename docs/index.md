@@ -29,4 +29,3 @@ echo (new HtmlRenderer())->render($map);
 - [Combine maps](packages.md): load maps from JSON and combine them.
 - [Render map](output.md): the import map and preload tags.
 - [Cache the map](caching.md): reuse the rendered tags across requests.
-- [Errors](errors.md): the exceptions and what raises them.
